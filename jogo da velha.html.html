@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jogo da Velha</title>
+<style>
+    body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-family: Arial, sans-serif;
+        background-color: #1a1a1a;
+        color: white;
+        min-height: 100vh;
+        margin: 0;
+        padding-top: 20px;
+    }
+    h1 {
+        color: #00ffff;
+        text-shadow: 2px 2px 5px #000;
+    }
+    #tabuleiro {
+        display: grid;
+        grid-template-columns: repeat(3, 100px);
+        grid-gap: 5px;
+        margin: 20px 0;
+    }
+    .celula {
+        width: 100px;
+        height: 100px;
+        background-color: #333;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 48px;
+        cursor: pointer;
+        border-radius: 10px;
+    }
+    .celula:hover {
+        background-color: #555;
+    }
+    #resultado {
+        margin: 15px;
+        font-size: 24px;
+        color: #00ff00;
+    }
+    button, select {
+        padding: 10px 20px;
+        font-size: 18px;
+        margin: 5px;
+        cursor: pointer;
+        border: none;
+        border-radius: 5px;
+        background-color: #00ffff;
+        color: black;
+        transition: 0.3s;
+    }
+    button:hover, select:hover {
+        background-color: #00b3b3;
+    }
+    #doacao {
+        margin-top: 20px;
+        font-size: 16px;
+        background: #222;
+        padding: 10px 20px;
+        border-radius: 10px;
+        text-align: center;
+        color: #00ffff;
+    }
+</style>
+</head>
+<body>
+
+<h1>Jogo da Velha</h1>
+
+<div>
+    <label for="dificuldade">Dificuldade: </label>
+    <select id="dificuldade">
+        <option value="easy">Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard">Hard</option>
+    </select>
+</div>
+
+<div id="tabuleiro">
+    <div class="celula" onclick="jogar(this,0)"></div>
+    <div class="celula" onclick="jogar(this,1)"></div>
+    <div class="celula" onclick="jogar(this,2)"></div>
+    <div class="celula" onclick="jogar(this,3)"></div>
+    <div class="celula" onclick="jogar(this,4)"></div>
+    <div class="celula" onclick="jogar(this,5)"></div>
+    <div class="celula" onclick="jogar(this,6)"></div>
+    <div class="celula" onclick="jogar(this,7)"></div>
+    <div class="celula" onclick="jogar(this,8)"></div>
+</div>
+
+<div id="resultado"></div>
+
+<button onclick="reiniciar()">Reiniciar Jogo</button>
+
+<div id="doacao">
+    💙 Gostou do jogo? Apoie com uma doação via PIX: <br>
+    <b>amazonamrcelo86@gmail.com</b> (Banco Inter)
+</div>
+
+<script>
+let tabuleiro = ["","","","","","","","",""];
+let jogador = "X";
+let jogoAtivo = true;
+let vezJogador = true; // nova variável para controlar a vez do jogador
+
+function jogar(celula,index){
+    if(tabuleiro[index]==="" && jogoAtivo && vezJogador){
+        tabuleiro[index] = jogador;
+        celula.textContent = jogador;
+        vezJogador = false; // depois que o jogador jogou, é a vez do bot
+        verificarVitoria("jogador");
+        if(jogoAtivo){
+            setTimeout(botJogar, 400); // atraso de 0,4s
+        }
+    }
+}
+
+function verificarVitoria(origem){
+    const vitorias = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+
+    for(let i=0;i<vitorias.length;i++){
+        const [a,b,c] = vitorias[i];
+        if(tabuleiro[a] && tabuleiro[a]===tabuleiro[b] && tabuleiro[a]===tabuleiro[c]){
+            if(origem==="jogador" && tabuleiro[a]==="X"){
+                document.getElementById("resultado").textContent = "🎉 Boa, você venceu!";
+            } else {
+                document.getElementById("resultado").textContent = "😢 Você perdeu!";
+            }
+            jogoAtivo=false;
+            return;
+        }
+    }
+    if(!tabuleiro.includes("")){
+        document.getElementById("resultado").textContent="🤝 Empate!";
+        jogoAtivo=false;
+    }
+}
+
+function reiniciar(){
+    tabuleiro=["","","","","","","","",""];
+    jogoAtivo=true;
+    jogador="X";
+    vezJogador = true;
+    document.getElementById("resultado").textContent="";
+    const celulas = document.querySelectorAll(".celula");
+    celulas.forEach(c=>c.textContent="");
+}
+
+// Bot com níveis de dificuldade
+function botJogar(){
+    let dificuldade = document.getElementById("dificuldade").value;
+    let index = null;
+
+    if(dificuldade==="easy"){
+        index = escolherAleatoria();
+    } 
+    else if(dificuldade==="medium"){
+        index = encontrarVitoria("O") || encontrarVitoria("X") || escolherAleatoria();
+    } 
+    else if(dificuldade==="hard"){
+        index = encontrarVitoria("O") || encontrarVitoria("X") || prioridadeHard() || escolherAleatoria();
+    }
+
+    if(index!==null){
+        tabuleiro[index]="O";
+        document.querySelectorAll(".celula")[index].textContent="O";
+        verificarVitoria("bot");
+    }
+    vezJogador = true; // após o bot jogar, é a vez do jogador
+}
+
+function encontrarVitoria(simbolo){
+    const vitorias = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+    for(let i=0;i<vitorias.length;i++){
+        const [a,b,c] = vitorias[i];
+        let valores = [tabuleiro[a],tabuleiro[b],tabuleiro[c]];
+        if(valores.filter(v=>v===simbolo).length===2 && valores.includes("")){
+            return vitorias[i][valores.indexOf("")];
+        }
+    }
+    return null;
+}
+
+function escolherAleatoria(){
+    let vazias = tabuleiro.map((val,i)=>val===""?i:null).filter(val=>val!==null);
+    return vazias.length>0 ? vazias[Math.floor(Math.random()*vazias.length)] : null;
+}
+
+function prioridadeHard(){
+    if(tabuleiro[4]==="") return 4; // centro
+    let cantos = [0,2,6,8].filter(i=>tabuleiro[i]==="");
+    if(cantos.length>0) return cantos[Math.floor(Math.random()*cantos.length)];
+    return null;
+}
+</script>
+</body>
+</html>
+
+
